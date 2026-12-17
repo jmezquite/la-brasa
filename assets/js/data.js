@@ -73,5 +73,5 @@ window.LaBrasaData = (function () {
     addDay(date, count, 41 - offset);
   }
 
-  return { referenceDate: reference.toISOString(), products: products, sales: sales };
+  return { demoReferenceDate: reference.toISOString(), demoProducts: products, demoSales: sales };
 }());

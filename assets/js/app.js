@@ -1,10 +1,11 @@
-/* global jQuery, bootstrap, LaBrasaData */
-(function ($, data) {
+/* global jQuery, bootstrap, LaBrasaData, LaBrasaStore */
+(function ($, seed, store) {
   "use strict";
 
-  var reference = new Date(data.referenceDate);
-  var state = { period: "day", sales: [], filteredSales: [] };
-  var currency = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+  var local = store.load();
+  var state = { period: "day", sales: [], filteredSales: [], showDemo: local.sales.length === 0, reference: new Date(), cart: [] };
+  var data = { sales: [] };
+  var currency = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var number = new Intl.NumberFormat("es-MX");
   var paymentIcons = { Efectivo: "bi-cash", Tarjeta: "bi-credit-card-2-front", Transferencia: "bi-arrow-left-right" };
   var paymentColors = { Efectivo: "#3e6654", Tarjeta: "#c75b39", Transferencia: "#d3a04e" };
@@ -17,11 +18,21 @@
     return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
   }
 
+  function refreshData() {
+    local = store.load();
+    data.sales = local.sales.concat(state.showDemo ? seed.demoSales : []);
+    state.reference = state.showDemo && local.sales.length === 0 ? new Date(seed.demoReferenceDate) : new Date();
+    $("#demo-banner").toggleClass("d-none", !state.showDemo);
+    $(".page-footer span:last-child").text(state.showDemo ? "Versión 0.2 · Ejemplos simulados + datos guardados en este navegador" : "Versión 0.2 · Los datos se guardan en este navegador");
+    $("#storage-label").text(store.isAvailable() ? "Guardado en este navegador" : "Almacenamiento no disponible");
+  }
+
   function addDays(date, amount) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + amount);
   }
 
   function getRange(period) {
+    var reference = state.reference;
     var end = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate(), 23, 59, 59);
     var start;
     if (period === "week") {
@@ -61,8 +72,8 @@
   function renderMetrics(current, previous) {
     var metrics = [
       { label: "Ventas totales", value: currency.format(current.revenue), current: current.revenue, old: previous.revenue, icon: "bi-graph-up-arrow", featured: true },
-      { label: "Tickets generados", value: number.format(current.tickets), current: current.tickets, old: previous.tickets, icon: "bi-receipt" },
-      { label: "Ticket promedio", value: currency.format(current.average), current: current.average, old: previous.average, icon: "bi-bag-check" },
+      { label: "Ventas registradas", value: number.format(current.tickets), current: current.tickets, old: previous.tickets, icon: "bi-receipt" },
+      { label: "Venta promedio", value: currency.format(current.average), current: current.average, old: previous.average, icon: "bi-bag-check" },
       { label: "Unidades vendidas", value: number.format(current.units), current: current.units, old: previous.units, icon: "bi-box-seam" }
     ];
     $("#metrics-grid").html(metrics.map(function (metric) {
@@ -77,6 +88,7 @@
 
   function formatPeriod(period) {
     var range = getRange(period);
+    var reference = state.reference;
     var options = { day: "numeric", month: "long", year: "numeric" };
     if (period === "day") {
       var dayLabel = reference.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -92,10 +104,7 @@
       grouped[key] = (grouped[key] || 0) + sale.total;
     });
     var keys = Object.keys(grouped).sort();
-    if (period === "day") {
-      keys = [];
-      for (var hour = 11; hour <= 20; hour += 1) { keys.push(String(hour).padStart(2, "0") + ":00"); }
-    }
+    if (period === "day" && keys.length === 0) { keys = [String(state.reference.getHours()).padStart(2, "0") + ":00"]; }
     return keys.map(function (key) {
       var label = key;
       if (period !== "day") {
@@ -217,7 +226,7 @@
       var date = new Date(sale.at);
       var formattedDate = date.toLocaleDateString("es-MX", { day: "2-digit", month: "short" }).replace(".", "") + " · " + date.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false }) + " h";
       var units = sale.items.reduce(function (sum, item) { return sum + item.quantity; }, 0);
-      return '<tr><td data-label="Ticket"><span class="ticket-id">' + sale.id + '</span></td><td data-label="Fecha y hora">' + formattedDate + '</td><td data-label="Cliente"><span class="customer-name">' + escapeHtml(sale.customer) + '</span><span class="sale-channel">' + sale.channel + '</span></td><td data-label="Productos">' + units + ' unidades</td><td data-label="Pago"><span class="payment-badge"><i class="bi ' + paymentIcons[sale.payment] + '" aria-hidden="true"></i>' + sale.payment + '</span></td><td data-label="Total" class="text-end"><span class="sale-total">' + currency.format(sale.total) + '</span></td><td class="text-end sale-action"><button class="detail-button" type="button" data-sale-id="' + sale.id + '" aria-label="Ver detalle del ticket ' + sale.id + '"><i class="bi bi-chevron-right" aria-hidden="true"></i></button></td></tr>';
+      return '<tr><td data-label="Venta"><span class="ticket-id">' + sale.id + '</span></td><td data-label="Fecha y hora">' + formattedDate + '</td><td data-label="Cliente"><span class="customer-name">' + escapeHtml(sale.customer) + '</span><span class="sale-channel">' + sale.channel + '</span></td><td data-label="Productos">' + units + ' unidades</td><td data-label="Pago"><span class="payment-badge"><i class="bi ' + paymentIcons[sale.payment] + '" aria-hidden="true"></i>' + sale.payment + '</span></td><td data-label="Total" class="text-end"><span class="sale-total">' + currency.format(sale.total) + '</span></td><td class="text-end sale-action"><button class="detail-button" type="button" data-sale-id="' + sale.id + '" aria-label="Ver detalle de la venta ' + sale.id + '"><i class="bi bi-chevron-right" aria-hidden="true"></i></button></td></tr>';
     }).join(""));
     $(".table-responsive").toggleClass("d-none", sales.length === 0);
     $("#empty-state").toggleClass("d-none", sales.length !== 0);
@@ -228,7 +237,7 @@
     var sale = data.sales.find(function (entry) { return entry.id === saleId; });
     if (!sale) { return; }
     var date = new Date(sale.at);
-    $("#sale-modal-title").text("Ticket " + sale.id);
+    $("#sale-modal-title").text("Venta " + sale.id);
     $("#sale-modal-body").html('<div class="receipt-meta"><div><span>Fecha y hora</span><strong>' + date.toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" }) + '</strong></div><div><span>Cliente</span><strong>' + escapeHtml(sale.customer) + '</strong></div><div><span>Canal</span><strong>' + sale.channel + '</strong></div><div><span>Método de pago</span><strong>' + sale.payment + '</strong></div></div>' +
       '<ul class="receipt-items">' + sale.items.map(function (item) { return '<li><span>' + item.quantity + ' × ' + escapeHtml(item.name) + '</span><strong>' + currency.format(item.quantity * item.unitPrice) + '</strong></li>'; }).join("") + '</ul>' +
       '<div class="receipt-total"><span>Total cobrado</span><span>' + currency.format(sale.total) + '</span></div>');
@@ -249,7 +258,7 @@
       bootstrap.Toast.getOrCreateInstance(document.getElementById("export-toast")).show();
       return;
     }
-    var rows = [["Ticket", "Fecha", "Hora", "Cliente", "Canal", "Método de pago", "Productos", "Unidades", "Total MXN", "Estado"]];
+    var rows = [["Venta", "Fecha", "Hora", "Referencia", "Canal", "Método de pago", "Productos", "Unidades", "Total MXN", "Estado"]];
     state.filteredSales.forEach(function (sale) {
       var date = new Date(sale.at);
       var description = sale.items.map(function (item) { return item.quantity + " x " + item.name; }).join(" | ");
@@ -261,7 +270,7 @@
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
     link.href = url;
-    link.download = "la-brasa-ventas-" + state.period + "-" + dayKey(reference) + ".csv";
+    link.download = "la-brasa-ventas-" + state.period + "-" + dayKey(state.reference) + ".csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -284,8 +293,142 @@
     $("#transactions-caption").text(formatPeriod(state.period) + " · Ventas completadas");
   }
 
+  function notify(message) {
+    $("#export-toast .toast-body span").text(message);
+    bootstrap.Toast.getOrCreateInstance(document.getElementById("export-toast")).show();
+  }
+  function activeProducts() { return local.products.filter(function (product) { return product.active; }); }
+  function openSale() {
+    if (!activeProducts().length) { notify("Primero agrega o activa un producto en el catálogo."); openProducts(); return; }
+    var now = new Date();
+    $("#sale-form")[0].reset();
+    $("#sale-date").val(dayKey(now));
+    $("#sale-time").val(String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"));
+    $("#sale-form-error").addClass("d-none");
+    state.cart = [];
+    addSaleItem();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("new-sale-modal")).show();
+  }
+  function addSaleItem() {
+    var product = activeProducts()[0];
+    if (!product) { return; }
+    state.cart.push({ productId: product.id, quantity: 1, unitPrice: product.price });
+    renderCart();
+  }
+  function renderCart() {
+    var products = activeProducts();
+    $("#sale-items").html(state.cart.map(function (item, index) {
+      var options = products.map(function (product) { return '<option value="' + product.id + '"' + (product.id === item.productId ? " selected" : "") + '>' + escapeHtml(product.name) + '</option>'; }).join("");
+      return '<div class="sale-item" data-cart-index="' + index + '"><label class="form-field">Producto<select class="form-select cart-product" required>' + options + '</select></label><label class="form-field">Cantidad<input class="form-control cart-quantity" type="number" min="1" max="9999" step="1" value="' + item.quantity + '" required></label><label class="form-field">Precio unitario<div class="input-group"><span class="input-group-text">$</span><input class="form-control cart-price" type="number" min="0.01" max="999999" step="0.01" value="' + item.unitPrice + '" required></div></label><button class="remove-item" type="button" aria-label="Quitar producto"><i class="bi bi-trash3" aria-hidden="true"></i></button></div>';
+    }).join(""));
+    updateCartTotal();
+  }
+  function updateCartTotal() {
+    var total = Math.round(state.cart.reduce(function (sum, item) { return sum + item.quantity * item.unitPrice; }, 0) * 100) / 100;
+    $("#new-sale-total").text(currency.format(total));
+  }
+  function saveSale(event) {
+    event.preventDefault();
+    $("#sale-form-error").addClass("d-none");
+    try {
+      if (!state.cart.length) { throw new Error("Agrega al menos un producto."); }
+      var at = new Date($("#sale-date").val() + "T" + $("#sale-time").val() + ":00");
+      if (Number.isNaN(at.getTime())) { throw new Error("Indica una fecha y hora válidas."); }
+      var items = state.cart.map(function (item) {
+        var product = activeProducts().find(function (entry) { return entry.id === item.productId; });
+        if (!product) { throw new Error("Uno de los productos ya no está activo."); }
+        if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 9999) { throw new Error("Las cantidades deben ser números enteros positivos."); }
+        if (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0 || item.unitPrice > 999999) { throw new Error("Revisa los precios unitarios."); }
+        return { productId: product.id, name: product.name, quantity: item.quantity, unitPrice: Math.round(item.unitPrice * 100) / 100 };
+      });
+      var sale = store.addSale({ at: at.toISOString(), customer: $("#sale-customer").val().trim(), payment: $("#sale-payment").val(), items: items });
+      state.showDemo = false;
+      refreshData();
+      renderDashboard();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("new-sale-modal")).hide();
+      notify("Venta " + sale.id + " guardada por " + currency.format(sale.total) + ".");
+    } catch (error) { $("#sale-form-error").text(error.message).removeClass("d-none"); }
+  }
+
+  function resetProductForm() {
+    $("#product-form")[0].reset();
+    $("#product-id").val("");
+    $("#save-product-button").text("Agregar producto");
+    $("#cancel-product-edit").addClass("d-none");
+    $("#product-form-error").addClass("d-none");
+  }
+  function openProducts() { resetProductForm(); renderCatalog(); bootstrap.Modal.getOrCreateInstance(document.getElementById("products-modal")).show(); }
+  function renderCatalog() {
+    $("#catalog-list").html(local.products.length ? local.products.map(function (product) {
+      return '<div class="catalog-row"><div class="catalog-name">' + escapeHtml(product.name) + '<small>' + (product.active ? "Disponible para vender" : "No disponible para nuevas ventas") + '</small></div><span class="catalog-price">' + currency.format(product.price) + '</span><button class="catalog-status' + (product.active ? "" : " inactive") + '" type="button" data-toggle-product="' + product.id + '">' + (product.active ? "Activo" : "Inactivo") + '</button><button class="detail-button" type="button" data-edit-product="' + product.id + '" aria-label="Editar ' + escapeHtml(product.name) + '"><i class="bi bi-pencil" aria-hidden="true"></i></button></div>';
+    }).join("") : '<div class="catalog-empty"><i class="bi bi-basket" aria-hidden="true"></i><p>Aún no hay productos. Agrega el primero con el formulario superior.</p></div>');
+  }
+  function saveProduct(event) {
+    event.preventDefault();
+    try {
+      var name = $("#product-name").val().trim();
+      var price = Number($("#product-price").val());
+      var id = $("#product-id").val();
+      if (!name) { throw new Error("Escribe el nombre del producto."); }
+      if (!Number.isFinite(price) || price <= 0 || price > 999999) { throw new Error("Indica un precio mayor que cero."); }
+      if (local.products.some(function (product) { return product.id !== id && normalize(product.name).replace(/\s+/g, " ").trim() === normalize(name).replace(/\s+/g, " ").trim(); })) { throw new Error("Ya existe un producto con ese nombre."); }
+      if (id) {
+        var current = local.products.find(function (product) { return product.id === id; });
+        store.updateProduct(id, { name: name, price: Math.round(price * 100) / 100, active: current.active });
+        notify("Producto y precio actualizados. Las ventas anteriores no cambiaron.");
+      } else {
+        store.addProduct({ name: name, price: Math.round(price * 100) / 100 });
+        notify("Producto agregado al catálogo.");
+      }
+      refreshData(); resetProductForm(); renderCatalog();
+    } catch (error) { $("#product-form-error").text(error.message).removeClass("d-none"); }
+  }
+  function downloadJson(content, filename) {
+    var url = URL.createObjectURL(new Blob([content], { type: "application/json;charset=utf-8" }));
+    var link = document.createElement("a"); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function openData() {
+    $("#data-counts").text(local.products.length + " productos · " + local.sales.length + " ventas propias guardadas");
+    $("#toggle-demo-button").text(state.showDemo ? "Ocultar datos de ejemplo" : "Mostrar datos de ejemplo");
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("data-modal")).show();
+  }
+  function toggleDemo() {
+    state.showDemo = !state.showDemo;
+    refreshData(); renderDashboard();
+    $("#current-date").text(state.reference.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
+    if ($("#data-modal").hasClass("show")) { $("#toggle-demo-button").text(state.showDemo ? "Ocultar datos de ejemplo" : "Mostrar datos de ejemplo"); }
+  }
+  function restoreBackup(event) {
+    var file = event.target.files[0];
+    if (!file) { return; }
+    state.restoreFile = file;
+    $("#restore-file-name").text("Archivo: " + file.name);
+    $("#restore-error").addClass("d-none");
+    event.target.value = "";
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("restore-modal")).show();
+  }
+  function confirmRestore() {
+    if (!state.restoreFile) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        store.replaceAll(JSON.parse(reader.result));
+        state.showDemo = false; refreshData(); renderDashboard();
+        $("#current-date").text(state.reference.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
+        state.restoreFile = null;
+        window.setTimeout(function () {
+          bootstrap.Modal.getOrCreateInstance(document.getElementById("restore-modal")).hide();
+          notify("Respaldo restaurado correctamente.");
+        }, 50);
+      } catch (error) { $("#restore-error").text(error.message).removeClass("d-none"); }
+    };
+    reader.onerror = function () { $("#restore-error").text("No se pudo leer el archivo seleccionado.").removeClass("d-none"); };
+    reader.readAsText(state.restoreFile);
+  }
+
   $(function () {
-    $("#current-date").text(reference.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
+    refreshData();
     $(".period-tabs .btn").on("click", function () {
       state.period = $(this).data("period");
       $(".period-tabs .btn").removeClass("active").attr("aria-pressed", "false");
@@ -304,6 +447,51 @@
     $("#sales-chart").on("mouseenter focusin", ".chart-point-group", function () { $(this).find(".chart-tooltip").attr("opacity", "1"); });
     $("#sales-chart").on("mouseleave focusout", ".chart-point-group", function () { $(this).find(".chart-tooltip").attr("opacity", "0"); });
     $("#export-button").on("click", exportCsv);
+    $("#new-sale-button, #open-sale-button").on("click", openSale);
+    $("#open-products-button").on("click", openProducts);
+    $("#open-data-button").on("click", openData);
+    $("#add-sale-item").on("click", addSaleItem);
+    $("#sale-items").on("change", ".cart-product", function () {
+      var index = $(this).closest(".sale-item").data("cart-index");
+      var product = activeProducts().find(function (entry) { return entry.id === $(this).val(); }.bind(this));
+      state.cart[index].productId = product.id;
+      state.cart[index].unitPrice = product.price;
+      renderCart();
+    });
+    $("#sale-items").on("input", ".cart-quantity, .cart-price", function () {
+      var index = $(this).closest(".sale-item").data("cart-index");
+      if ($(this).hasClass("cart-quantity")) { state.cart[index].quantity = Number($(this).val()); } else { state.cart[index].unitPrice = Number($(this).val()); }
+      updateCartTotal();
+    });
+    $("#sale-items").on("click", ".remove-item", function () { state.cart.splice($(this).closest(".sale-item").data("cart-index"), 1); renderCart(); });
+    $("#sale-form").on("submit", saveSale);
+    $("#product-form").on("submit", saveProduct);
+    $("#cancel-product-edit").on("click", resetProductForm);
+    $("#catalog-list").on("click", "[data-edit-product]", function () {
+      var product = local.products.find(function (entry) { return entry.id === $(this).data("edit-product"); }.bind(this));
+      $("#product-id").val(product.id); $("#product-name").val(product.name); $("#product-price").val(product.price);
+      $("#save-product-button").text("Guardar cambios"); $("#cancel-product-edit").removeClass("d-none"); $("#product-name").trigger("focus");
+    });
+    $("#catalog-list").on("click", "[data-toggle-product]", function () {
+      var product = local.products.find(function (entry) { return entry.id === $(this).data("toggle-product"); }.bind(this));
+      store.updateProduct(product.id, { name: product.name, price: product.price, active: !product.active });
+      refreshData(); renderCatalog(); notify(product.active ? "Producto activado." : "Producto desactivado; su historial se conserva.");
+    });
+    $("#hide-demo-button").on("click", toggleDemo);
+    $("#toggle-demo-button").on("click", toggleDemo);
+    $("#backup-button").on("click", function () { downloadJson(JSON.stringify(local, null, 2), "la-brasa-respaldo-" + dayKey(new Date()) + ".json"); notify("Respaldo descargado. Guárdalo en un lugar seguro."); });
+    $("#restore-input").on("change", restoreBackup);
+    $("#choose-backup-button").on("click", function () {
+      $("#data-modal").one("hidden.bs.modal", function () { $("#restore-input").trigger("click"); });
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("data-modal")).hide();
+    });
+    $("#confirm-restore-button").on("click", confirmRestore);
+    $(".modal").on("hidden.bs.modal", function () {
+      if (!$(".modal.show").length) {
+        $(".modal-backdrop").remove();
+        $("body").removeClass("modal-open").css({ overflow: "", paddingRight: "" });
+      }
+    });
     renderDashboard();
   });
-}(jQuery, LaBrasaData));
+}(jQuery, LaBrasaData, LaBrasaStore));

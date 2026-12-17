@@ -53,6 +53,44 @@ Crear una base sencilla para administrar las ventas de una pollería, comenzando
 
 ---
 
+## 2026-12-17 · Registro de ventas, catálogo y persistencia local
+
+### Objetivo
+
+Adaptar el sistema a un local que no imprime tickets y permitir capturar operaciones y productos con precios variables.
+
+### Implementado
+
+- Catálogo para agregar productos, editar nombre/precio y activar o desactivar.
+- Captura de ventas con fecha, hora, referencia opcional, método de pago y varios productos.
+- Precio unitario editable por operación; cada partida conserva su precio histórico.
+- Folio interno `V-0001`, sin presentarlo como ticket impreso o fiscal.
+- Persistencia local mediante `LaBrasaStore`, separada de la interfaz.
+- Respaldo y restauración JSON con validación de estructura, referencias y totales.
+- Datos de ejemplo opcionales; se ocultan al registrar la primera venta.
+- Reportes con fecha actual para los datos propios y centavos en los importes.
+- Operaciones adaptadas a tarjetas en móvil y accesos al catálogo y captura en la navegación.
+- Preparación para GitHub Pages con `.nojekyll` y documentación de publicación.
+
+### Validación
+
+- Creación de producto a $220.50, venta de dos unidades por $441.00 y persistencia después de recargar.
+- Cambio de precio actual a $250.00 sin alterar la venta anterior.
+- Nueva venta con precio individual de $245.75 y total acumulado correcto de $686.75.
+- Descarga de respaldo JSON y comprobación de ausencia de errores JavaScript.
+- Restauración confirmada mediante un diálogo propio, recuperación de ventas y consecutivo siguiente `V-0002`.
+- Rechazo de un respaldo con total alterado sin sustituir los datos existentes.
+- Simulación de publicación bajo `/la-brasa/`, equivalente a una ruta de proyecto en GitHub Pages.
+- Revisión móvil de captura y catálogo; selector de archivos separado del diálogo para evitar capas residuales de Bootstrap.
+
+### Límites
+
+- La información no se sincroniza entre dispositivos ni usuarios.
+- El almacenamiento depende del navegador y puede borrarse; los respaldos son responsabilidad del usuario.
+- No existen todavía usuarios, cancelaciones, impuestos, corte de caja ni inventario.
+
+---
+
 ## Plantilla para nuevas entradas
 
 ```md
