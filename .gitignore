@@ -1,0 +1,15 @@
+# Dependencias y herramientas locales
+node_modules/
+.vscode/
+.idea/
+
+# Archivos del sistema
+.DS_Store
+._*
+Thumbs.db
+
+# Reportes y archivos temporales
+*.log
+.tmp/
+test-results/
+playwright-report/

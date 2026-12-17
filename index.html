@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Panel demostrativo para consultar las ventas de una pollería.">
+  <title>La Brasa | Ventas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <a class="brand" href="index.html" aria-label="La Brasa, inicio">
+        <span class="brand-mark"><i class="bi bi-fire" aria-hidden="true"></i></span>
+        <span>la brasa<small>Pollería &amp; asados</small></span>
+      </a>
+      <div class="sidebar-label">ESPACIO DE TRABAJO</div>
+      <nav class="nav flex-column">
+        <a class="nav-link active" href="index.html" aria-current="page"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Resumen de ventas</a>
+        <a class="nav-link" href="#ventas-recientes"><i class="bi bi-receipt" aria-hidden="true"></i>Operaciones</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="eyebrow">PRIMERA VERSIÓN</span>
+        <p>Conoce el pulso de tu negocio, una venta a la vez.</p>
+        <span class="demo-label"><span></span> Datos de demostración</span>
+      </div>
+      <div class="sidebar-footer">
+        <span class="avatar">AD</span>
+        <span>Administrador<small>Sucursal Centro</small></span>
+        <i class="bi bi-shop" aria-hidden="true"></i>
+      </div>
+    </aside>
+
+    <main class="main-content" id="contenido">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">LA BRASA <span>/</span> REPORTES</div>
+          <h1>Hola, Administrador</h1>
+          <p>Esto es lo que está pasando en tu negocio.</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="business-date"><i class="bi bi-calendar3" aria-hidden="true"></i><span id="current-date"></span></span>
+          <button class="btn btn-primary" id="export-button" type="button"><i class="bi bi-download" aria-hidden="true"></i>Exportar reporte</button>
+        </div>
+      </header>
+
+      <section class="report-section" aria-labelledby="report-title">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow accent">PANORAMA DEL NEGOCIO</span>
+            <h2 id="report-title">Resumen de ventas</h2>
+          </div>
+          <div class="period-tabs btn-group" role="group" aria-label="Periodo del reporte">
+            <button type="button" class="btn active" data-period="day" aria-pressed="true">Día</button>
+            <button type="button" class="btn" data-period="week" aria-pressed="false">Semana</button>
+            <button type="button" class="btn" data-period="month" aria-pressed="false">Mes</button>
+          </div>
+        </div>
+        <div class="period-caption"><span id="period-label"></span><span class="comparison-note"><i class="bi bi-info-circle" aria-hidden="true"></i>Comparación con el periodo anterior</span></div>
+        <div class="metrics-grid" id="metrics-grid" aria-live="polite"></div>
+
+        <div class="dashboard-grid">
+          <article class="panel chart-panel">
+            <div class="panel-heading">
+              <div><h3 id="chart-title">Ritmo de ventas</h3><p id="chart-subtitle">Ingresos acumulados durante el día</p></div>
+              <span class="panel-tag"><span></span>Ingresos</span>
+            </div>
+            <div class="chart-summary"><strong id="chart-total"></strong><span>Total del periodo</span></div>
+            <div id="sales-chart" class="sales-chart" role="img" aria-label="Gráfica de ingresos del periodo"></div>
+          </article>
+          <article class="panel payment-panel">
+            <div class="panel-heading"><div><h3>Métodos de pago</h3><p>Distribución de las ventas</p></div><i class="bi bi-wallet2 panel-icon" aria-hidden="true"></i></div>
+            <div class="donut-wrap"><div id="payment-donut" class="donut" role="img" aria-label="Distribución por método de pago"><div><strong id="paid-total"></strong><span>Total cobrado</span></div></div></div>
+            <div id="payment-legend" class="payment-legend"></div>
+          </article>
+        </div>
+
+        <div class="dashboard-grid secondary-grid">
+          <article class="panel products-panel">
+            <div class="panel-heading"><div><h3>Lo más vendido</h3><p>Productos que más aportan a las ventas</p></div><i class="bi bi-basket2 panel-icon" aria-hidden="true"></i></div>
+            <div id="top-products" class="top-products"></div>
+          </article>
+          <article class="panel insight-panel">
+            <span class="insight-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <span class="eyebrow">UN VISTAZO RÁPIDO</span>
+            <h3>Tu hora más movida</h3>
+            <p id="peak-hour-text" class="peak-hour"></p>
+            <p id="peak-hour-detail"></p>
+            <div class="insight-footer"><i class="bi bi-lightbulb" aria-hidden="true"></i><span>Conoce tus horas pico para preparar mejor cada jornada.</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel transactions-panel" id="ventas-recientes" aria-labelledby="transactions-title">
+        <div class="transactions-heading">
+          <div><span class="eyebrow accent">DETALLE DE OPERACIONES</span><h2 id="transactions-title">Ventas del periodo</h2><p id="transactions-caption"></p></div>
+          <div class="table-tools">
+            <label class="search-box"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Buscar venta</span><input type="search" id="sale-search" class="form-control" placeholder="Buscar ticket o cliente" autocomplete="off"></label>
+            <label><span class="visually-hidden">Filtrar por método de pago</span><select id="payment-filter" class="form-select"><option value="all">Todos los pagos</option><option value="Efectivo">Efectivo</option><option value="Tarjeta">Tarjeta</option><option value="Transferencia">Transferencia</option></select></label>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table sales-table align-middle">
+            <thead><tr><th scope="col">Ticket</th><th scope="col">Fecha y hora</th><th scope="col">Cliente</th><th scope="col">Productos</th><th scope="col">Pago</th><th scope="col" class="text-end">Total</th><th scope="col"><span class="visually-hidden">Detalle</span></th></tr></thead>
+            <tbody id="sales-table-body"></tbody>
+          </table>
+        </div>
+        <div id="empty-state" class="empty-state d-none"><i class="bi bi-search" aria-hidden="true"></i><h3>No encontramos ventas</h3><p>Prueba con otro ticket, cliente o método de pago.</p><button type="button" class="btn btn-outline-primary" id="clear-filters">Limpiar filtros</button></div>
+        <div class="table-footer"><span id="table-count"></span><span><i class="bi bi-check-circle" aria-hidden="true"></i>Todas las ventas están completadas</span></div>
+      </section>
+      <footer class="page-footer"><span>La Brasa · Panel de ventas</span><span>Versión 0.1 · Datos simulados para demostración</span></footer>
+    </main>
+  </div>
+
+  <div class="modal fade" id="sale-modal" tabindex="-1" aria-labelledby="sale-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><span class="eyebrow accent">DETALLE DE VENTA</span><h2 class="modal-title fs-4" id="sale-modal-title"></h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div><div class="modal-body" id="sale-modal-body"></div></div></div>
+  </div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="export-toast" class="toast" role="status" aria-live="polite" aria-atomic="true"><div class="toast-body"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Reporte CSV descargado correctamente.</span></div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
