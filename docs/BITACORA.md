@@ -91,6 +91,38 @@ Adaptar el sistema a un local que no imprime tickets y permitir capturar operaci
 
 ---
 
+## 2026-12-18 · Preparación de Supabase
+
+### Implementado localmente
+
+- CLI de Supabase vinculado al proyecto `phvffkxeubcqkgtgehnk`, sin Docker.
+- Plugin de Supabase instalado; requiere reiniciar las herramientas del agente para cargarlo.
+- Cliente JavaScript y configuración pública añadidos.
+- Migración inicial para negocio, miembros, productos, ventas y partidas.
+- Funciones transaccionales para inicialización y registro de ventas.
+- RLS, roles, restricciones de integridad y numeración concurrente propuestos.
+- Inicio/cierre de sesión y adaptación de catálogo/ventas a operaciones asíncronas.
+- Respaldo JSON conservado; restauración masiva desactivada temporalmente.
+
+### Validación
+
+- Auth health responde HTTP 200.
+- No se encontraron tablas en `public` mediante consulta SQL de solo lectura.
+- Credenciales inválidas son rechazadas y el dashboard no se muestra sin sesión.
+- Sintaxis JavaScript y auditoría npm sin errores.
+- Config diff reducido a las URLs del sitio; otras diferencias remotas se conservaron.
+
+### Aplicación remota
+
+- Migración inicial aplicada después de corregir la normalización inmutable de nombres con `unaccent`.
+- Cinco tablas creadas con RLS y URLs Auth configuradas.
+- Primer usuario, negocio y tres productos creados desde la aplicación.
+- La primera captura detectó políticas `INSERT` faltantes; la transacción revirtió la operación sin dejar ventas incompletas.
+- Migración `20261218175227_allow_members_to_register_sales` aplicada para permitir captura por miembros y avance controlado del folio.
+- Usuario confirmó el funcionamiento; consulta de solo lectura verificó tres ventas completas con sus partidas y tres productos.
+
+---
+
 ## Plantilla para nuevas entradas
 
 ```md

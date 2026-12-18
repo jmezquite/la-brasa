@@ -1,0 +1,16 @@
+{
+  "name": "la-brasa",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Control de productos y ventas para una pollería",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "supabase": "supabase"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
+  }
+}

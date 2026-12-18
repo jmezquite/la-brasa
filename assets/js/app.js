@@ -1,9 +1,9 @@
-/* global jQuery, bootstrap, LaBrasaData, LaBrasaStore */
+/* global jQuery, bootstrap, LaBrasaData, LaBrasaCloud */
 (function ($, seed, store) {
   "use strict";
 
-  var local = store.load();
-  var state = { period: "day", sales: [], filteredSales: [], showDemo: local.sales.length === 0, reference: new Date(), cart: [] };
+  var local = { products: [], sales: [], sequence: 1 };
+  var state = { period: "day", sales: [], filteredSales: [], showDemo: false, reference: new Date(), cart: [], role: "admin" };
   var data = { sales: [] };
   var currency = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var number = new Intl.NumberFormat("es-MX");
@@ -19,12 +19,37 @@
   }
 
   function refreshData() {
-    local = store.load();
     data.sales = local.sales.concat(state.showDemo ? seed.demoSales : []);
-    state.reference = state.showDemo && local.sales.length === 0 ? new Date(seed.demoReferenceDate) : new Date();
+    state.reference = new Date();
     $("#demo-banner").toggleClass("d-none", !state.showDemo);
-    $(".page-footer span:last-child").text(state.showDemo ? "Versión 0.2 · Ejemplos simulados + datos guardados en este navegador" : "Versión 0.2 · Los datos se guardan en este navegador");
-    $("#storage-label").text(store.isAvailable() ? "Guardado en este navegador" : "Almacenamiento no disponible");
+    $("#storage-label").text("Sincronizado con Supabase");
+    $(".page-footer span:last-child").text(state.showDemo ? "Versión 0.3 · Ejemplos simulados + datos en Supabase" : "Versión 0.3 · Datos compartidos con Supabase");
+  }
+  function refreshCloud() {
+    return store.load().then(function (result) {
+      if (!result) { return false; }
+      local = result.data;
+      state.role = result.role;
+      $(".sidebar-footer > span:not(.avatar)").html(escapeHtml(result.business.name) + "<small>" + (result.role === "admin" ? "Administrador" : "Cajero") + " · Supabase</small>");
+      $("#open-products-button").toggle(state.role === "admin");
+      refreshData();
+      return true;
+    });
+  }
+  function showLogin() { $("#app-shell").addClass("d-none"); $("#auth-screen").removeClass("d-none"); $("#login-password").val(""); }
+  function showApp() {
+    $("#auth-screen").addClass("d-none"); $("#app-shell").removeClass("d-none");
+    refreshData(); renderDashboard();
+    $("#current-date").text(state.reference.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
+  }
+  function initializeCloud() {
+    return refreshCloud().then(function (found) {
+      if (found) { showApp(); return; }
+      return store.session().then(function (current) {
+        if (!current) { showLogin(); return; }
+        return store.bootstrap("La Brasa").then(refreshCloud).then(showApp).catch(function (error) { $("#login-error").text(error.message).removeClass("d-none"); showLogin(); });
+      });
+    }).catch(function (error) { $("#login-error").text("No se pudo conectar: " + error.message).removeClass("d-none"); showLogin(); });
   }
 
   function addDays(date, amount) {
@@ -341,12 +366,15 @@
         if (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0 || item.unitPrice > 999999) { throw new Error("Revisa los precios unitarios."); }
         return { productId: product.id, name: product.name, quantity: item.quantity, unitPrice: Math.round(item.unitPrice * 100) / 100 };
       });
-      var sale = store.addSale({ at: at.toISOString(), customer: $("#sale-customer").val().trim(), payment: $("#sale-payment").val(), items: items });
-      state.showDemo = false;
-      refreshData();
-      renderDashboard();
-      bootstrap.Modal.getOrCreateInstance(document.getElementById("new-sale-modal")).hide();
-      notify("Venta " + sale.id + " guardada por " + currency.format(sale.total) + ".");
+      $("#save-sale-button").prop("disabled", true).text("Guardando…");
+      store.addSale({ at: at.toISOString(), customer: $("#sale-customer").val().trim(), payment: $("#sale-payment").val(), items: items }).then(function (sale) {
+        state.showDemo = false;
+        return refreshCloud().then(function () {
+          renderDashboard();
+          bootstrap.Modal.getOrCreateInstance(document.getElementById("new-sale-modal")).hide();
+          notify("Venta " + sale.id + " guardada por " + currency.format(sale.total) + ".");
+        });
+      }).catch(function (error) { $("#sale-form-error").text(error.message).removeClass("d-none"); }).finally(function () { $("#save-sale-button").prop("disabled", false).text("Guardar venta"); });
     } catch (error) { $("#sale-form-error").text(error.message).removeClass("d-none"); }
   }
 
@@ -357,7 +385,7 @@
     $("#cancel-product-edit").addClass("d-none");
     $("#product-form-error").addClass("d-none");
   }
-  function openProducts() { resetProductForm(); renderCatalog(); bootstrap.Modal.getOrCreateInstance(document.getElementById("products-modal")).show(); }
+  function openProducts() { if (state.role !== "admin") { notify("Solo un administrador puede modificar el catálogo."); return; } resetProductForm(); renderCatalog(); bootstrap.Modal.getOrCreateInstance(document.getElementById("products-modal")).show(); }
   function renderCatalog() {
     $("#catalog-list").html(local.products.length ? local.products.map(function (product) {
       return '<div class="catalog-row"><div class="catalog-name">' + escapeHtml(product.name) + '<small>' + (product.active ? "Disponible para vender" : "No disponible para nuevas ventas") + '</small></div><span class="catalog-price">' + currency.format(product.price) + '</span><button class="catalog-status' + (product.active ? "" : " inactive") + '" type="button" data-toggle-product="' + product.id + '">' + (product.active ? "Activo" : "Inactivo") + '</button><button class="detail-button" type="button" data-edit-product="' + product.id + '" aria-label="Editar ' + escapeHtml(product.name) + '"><i class="bi bi-pencil" aria-hidden="true"></i></button></div>';
@@ -372,15 +400,16 @@
       if (!name) { throw new Error("Escribe el nombre del producto."); }
       if (!Number.isFinite(price) || price <= 0 || price > 999999) { throw new Error("Indica un precio mayor que cero."); }
       if (local.products.some(function (product) { return product.id !== id && normalize(product.name).replace(/\s+/g, " ").trim() === normalize(name).replace(/\s+/g, " ").trim(); })) { throw new Error("Ya existe un producto con ese nombre."); }
+      var operation;
       if (id) {
         var current = local.products.find(function (product) { return product.id === id; });
-        store.updateProduct(id, { name: name, price: Math.round(price * 100) / 100, active: current.active });
-        notify("Producto y precio actualizados. Las ventas anteriores no cambiaron.");
-      } else {
-        store.addProduct({ name: name, price: Math.round(price * 100) / 100 });
-        notify("Producto agregado al catálogo.");
-      }
-      refreshData(); resetProductForm(); renderCatalog();
+        operation = store.updateProduct(id, { name: name, price: Math.round(price * 100) / 100, active: current.active });
+      } else { operation = store.addProduct({ name: name, price: Math.round(price * 100) / 100 }); }
+      $("#save-product-button").prop("disabled", true);
+      operation.then(function () { return refreshCloud(); }).then(function () {
+        resetProductForm(); renderCatalog();
+        notify(id ? "Producto y precio actualizados. Las ventas anteriores no cambiaron." : "Producto agregado al catálogo.");
+      }).catch(function (error) { $("#product-form-error").text(error.message).removeClass("d-none"); }).finally(function () { $("#save-product-button").prop("disabled", false); });
     } catch (error) { $("#product-form-error").text(error.message).removeClass("d-none"); }
   }
   function downloadJson(content, filename) {
@@ -429,6 +458,13 @@
 
   $(function () {
     refreshData();
+    $("#login-form").on("submit", function (event) {
+      event.preventDefault();
+      $("#login-error").addClass("d-none");
+      $("#login-button").prop("disabled", true).text("Entrando…");
+      store.signIn($("#login-email").val().trim(), $("#login-password").val()).then(initializeCloud).catch(function (error) { $("#login-error").text("No se pudo iniciar sesión: " + error.message).removeClass("d-none"); }).finally(function () { $("#login-button").prop("disabled", false).text("Entrar a mi negocio"); });
+    });
+    $("#logout-button").on("click", function () { store.signOut().then(function () { local = { products: [], sales: [], sequence: 1 }; showLogin(); }).catch(function (error) { notify(error.message); }); });
     $(".period-tabs .btn").on("click", function () {
       state.period = $(this).data("period");
       $(".period-tabs .btn").removeClass("active").attr("aria-pressed", "false");
@@ -474,17 +510,13 @@
     });
     $("#catalog-list").on("click", "[data-toggle-product]", function () {
       var product = local.products.find(function (entry) { return entry.id === $(this).data("toggle-product"); }.bind(this));
-      store.updateProduct(product.id, { name: product.name, price: product.price, active: !product.active });
-      refreshData(); renderCatalog(); notify(product.active ? "Producto activado." : "Producto desactivado; su historial se conserva.");
+      store.updateProduct(product.id, { name: product.name, price: product.price, active: !product.active }).then(refreshCloud).then(function () { renderCatalog(); notify(product.active ? "Producto activado." : "Producto desactivado; su historial se conserva."); }).catch(function (error) { notify(error.message); });
     });
     $("#hide-demo-button").on("click", toggleDemo);
     $("#toggle-demo-button").on("click", toggleDemo);
     $("#backup-button").on("click", function () { downloadJson(JSON.stringify(local, null, 2), "la-brasa-respaldo-" + dayKey(new Date()) + ".json"); notify("Respaldo descargado. Guárdalo en un lugar seguro."); });
     $("#restore-input").on("change", restoreBackup);
-    $("#choose-backup-button").on("click", function () {
-      $("#data-modal").one("hidden.bs.modal", function () { $("#restore-input").trigger("click"); });
-      bootstrap.Modal.getOrCreateInstance(document.getElementById("data-modal")).hide();
-    });
+    $("#choose-backup-button").on("click", function () { notify("La restauración masiva estará disponible en una próxima etapa."); });
     $("#confirm-restore-button").on("click", confirmRestore);
     $(".modal").on("hidden.bs.modal", function () {
       if (!$(".modal.show").length) {
@@ -492,6 +524,6 @@
         $("body").removeClass("modal-open").css({ overflow: "", paddingRight: "" });
       }
     });
-    renderDashboard();
+    initializeCloud();
   });
-}(jQuery, LaBrasaData, LaBrasaStore));
+}(jQuery, LaBrasaData, LaBrasaCloud));
