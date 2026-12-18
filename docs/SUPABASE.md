@@ -61,6 +61,8 @@ Crear un usuario en **Authentication → Users → Add user → Create new user*
 
 La aplicación no ofrece registro público de usuarios. Para agregar otro usuario se debe crear en Auth y asignar su UUID al negocio mediante un proceso administrativo posterior.
 
+**Limitación conocida:** actualmente un usuario autenticado sin membresía puede inicializar un negocio nuevo. Además, si pertenece a varios negocios, la aplicación toma una sola membresía sin ofrecer selector. Está documentado en `docs/REANUDACION.md` para corregirlo en una etapa posterior.
+
 ## Ejecutar
 
 ```bash

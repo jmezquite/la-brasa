@@ -71,3 +71,4 @@ Los ejemplos viven en `assets/js/data.js` y se activan manualmente. Los producto
 - [Paletas de colores](docs/PALETAS.md)
 - [Almacenamiento y publicación en GitHub Pages](docs/ALMACENAMIENTO_Y_PUBLICACION.md)
 - [Integración y seguridad de Supabase](docs/SUPABASE.md)
+- **[Nota de reanudación y estado actual](docs/REANUDACION.md)**

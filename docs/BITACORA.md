@@ -123,6 +123,28 @@ Adaptar el sistema a un local que no imprime tickets y permitir capturar operaci
 
 ---
 
+## 2026-12-18 · Pausa para evaluación del cliente
+
+### Estado
+
+- Aplicación conectada a Supabase y publicada en GitHub Pages.
+- Cuenta `empleado1@brasas.mx` creada para evaluación con rol `cashier`.
+- Se identificó y explicó la creación automática de un negocio vacío al entrar sin membresía.
+- Se proporcionó SQL para asignar el usuario al negocio original y retirar únicamente el negocio vacío.
+- Los datos originales permanecieron intactos; no se borraron productos ni ventas.
+- Se verificó el diseño del login público en Chrome sin recursos fallidos; se documentó el posible efecto del caché.
+- El cliente probará la aplicación y posteriormente proporcionará el formato de reporte requerido.
+
+### Decisión
+
+Pausar el desarrollo sin realizar más cambios funcionales. Al retomar, priorizar los comentarios del cliente y el formato de reporte antes de ampliar el alcance.
+
+### Documentación
+
+Se creó `docs/REANUDACION.md` con estado, usuarios, incidencias, limitaciones, comandos y reglas para futuras migraciones.
+
+---
+
 ## Plantilla para nuevas entradas
 
 ```md
